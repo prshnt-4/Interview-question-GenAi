@@ -1,17 +1,18 @@
 const userModel = require('../models/user');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const blacklistModel = require('../models/blacklistModel');
 
 
 /**
- * @name registerUsercontroller
+ * @name registerUserController
  * @desc Register a new user
  * @access Public
  */
 
 
 
-async function registerUsercontroller(req, res) {
+async function registerUserController(req, res) {
 
     const { username, email, password } = req.body;
 
@@ -56,12 +57,12 @@ async function registerUsercontroller(req, res) {
 
 
 /**
- * @name loginUsercontroller
+ * @name loginUserController
  * @desc Login a user
  * @access Public
  */
 
-async function loginUsercontroller(req, res) {
+async function loginUserController(req, res) {
     const { email, password } = req.body;
 
     const user = await userModel.findOne({ email });
@@ -96,7 +97,53 @@ async function loginUsercontroller(req, res) {
 }
 
 
+/**
+ * @name logoutUserController
+ * @route GET /api/auth/logout
+ * @desc clear the token from the cookie and blacklist it
+ * @access Public
+ */
+
+async function logoutUserController(req, res) {
+    const token = req.cookies.token;
+
+    if (token) {
+        await blacklistModel.create({ token });
+
+    }
+    res.clearCookie('token');
+    res.status(200).json({ message: 'User logged out successfully' });
+
+}
+
+
+/**
+ * @name getMeController
+ * @desc Get the logged in user's information , expecting the token to be sent in the cookie
+ * @access Private
+ */
+
+
+async function getMeController(req, res) {
+
+    const user = await userModel.findById(req.user.id)
+
+
+    res.status(200).json({
+        maessage: 'User information retrieved successfully',
+        user: {
+            id: user._id,
+            username: user.username,
+            email: user.email
+        }
+    })
+}
+
+
+
 module.exports = {
-    registerUsercontroller,
-    loginUsercontroller
+    registerUserController,
+    loginUserController,
+    logoutUserController,
+    getMeController
 }
